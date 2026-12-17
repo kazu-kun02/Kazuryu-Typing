@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>かずくんりゅうタイピング</title>
+    <style>
+:root {
+  --ink: #3d3157;
+  --purple: #7868e6;
+  --pink: #ff8ca8;
+  --yellow: #ffd166;
+  --mint: #73d2b5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 209, 102, 0.75) 0 8px, transparent 9px),
+    radial-gradient(circle at 88% 12%, rgba(115, 210, 181, 0.8) 0 11px, transparent 12px),
+    linear-gradient(145deg, #fff7d6 0%, #f6edff 55%, #dff8f0 100%);
+  background-size: 140px 140px, 180px 180px, cover;
+}
+
+.game-shell {
+  width: min(920px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 42px 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--purple);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 48px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.icon-button {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--yellow);
+  box-shadow: 0 6px 0 #e9b94d;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.icon-button:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #e9b94d;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.score-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: 16px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 5px 5px 0 rgba(61, 49, 87, 0.12);
+}
+
+.score-card span { font-size: 14px; font-weight: 800; }
+.score-card strong {
+  color: var(--purple);
+  font-size: clamp(20px, 3vw, 30px);
+  font-variant-numeric: tabular-nums;
+}
+#time { font-size: clamp(34px, 4.5vw, 48px); line-height: 1; }
+
+.settings-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: rgba(255,255,255,.88);
+  box-shadow: 5px 5px 0 rgba(61,49,87,.12);
+}
+
+.settings-card label { font-weight: 900; }
+.settings-card select, .settings-card input {
+  min-height: 40px;
+  border: 2px solid #dcd7e8;
+  border-radius: 10px;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: #fbfaff;
+  font: inherit;
+}
+.settings-card input { width: 130px; }
+.settings-card select:disabled, .settings-card input:disabled { opacity: .7; }
+
+.play-card {
+  position: relative;
+  min-height: 470px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 46px clamp(18px, 6vw, 64px) 32px;
+  border: 4px solid var(--ink);
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 10px 12px 0 rgba(61, 49, 87, 0.14);
+  overflow: hidden;
+}
+
+.difficulty {
+  margin-bottom: 18px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #dcf7ec;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.prompt {
+  min-height: 82px;
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: clamp(30px, 7vw, 58px);
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.romaji {
+  min-height: 34px;
+  margin: 0 0 24px;
+  color: #88809b;
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: clamp(17px, 3vw, 24px);
+  letter-spacing: 0.05em;
+}
+
+.typing-input {
+  width: min(680px, 100%);
+  height: 64px;
+  border: 3px solid #dcd7e8;
+  border-radius: 16px;
+  outline: none;
+  padding: 0 20px;
+  color: var(--ink);
+  background: #fbfaff;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 800;
+  transition: 150ms ease;
+}
+
+.typing-input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 5px rgba(120, 104, 230, 0.12);
+}
+
+.typing-input.correct { border-color: var(--mint); background: #effbf7; }
+.typing-input.wrong { border-color: var(--pink); animation: shake 180ms ease; }
+.hint { min-height: 20px; margin: 10px 0 -8px; color: #777087; font-size: 13px; font-weight: 700; text-align: center; }
+
+.progress-track {
+  width: min(680px, 100%);
+  height: 10px;
+  margin: 18px 0 24px;
+  border-radius: 999px;
+  background: #eeeaf5;
+  overflow: hidden;
+}
+
+.progress-bar {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pink), var(--yellow), var(--mint));
+  transition: width 200ms ease;
+}
+
+.start-button {
+  min-width: 210px;
+  height: 58px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--yellow);
+  box-shadow: 0 7px 0 #d6a93d;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.start-button:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 #d6a93d;
+}
+
+.ranking-card {
+  margin-top: 16px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: rgba(255,255,255,.88);
+  padding: 16px 24px;
+  box-shadow: 5px 5px 0 rgba(61,49,87,.12);
+}
+
+.ranking-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ranking-card h2 { margin: 0 0 8px; font-size: 18px; }
+.ranking-navigation { display: flex; align-items: center; gap: 10px; }
+.ranking-navigation span { min-width: 124px; text-align: center; font-size: 14px; font-weight: 900; }
+.ranking-arrow {
+  width: 40px;
+  height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--yellow);
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.ranking-arrow:disabled { opacity: .45; cursor: default; }
+.ranking-status { min-height: 1.4em; margin: 0; color: #777087; font-size: 13px; }
+.ranking-card ol { margin: 0; padding-left: 28px; }
+.ranking-card li { margin: 6px 0; font-weight: 800; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  33% { transform: translateX(-6px); }
+  66% { transform: translateX(6px); }
+}
+
+@media (max-width: 620px) {
+  .game-shell { width: min(100% - 20px, 920px); padding-top: 24px; }
+  .scoreboard { gap: 6px; }
+  .score-card {
+    min-height: 58px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+  }
+  .score-card strong { font-size: 24px; }
+  #time { font-size: 34px; }
+  .settings-card { gap: 8px; padding: 12px; }
+  .settings-card label { font-size: 13px; }
+  .settings-card select { max-width: 130px; }
+  .play-card { min-height: 430px; }
+}
+
+    </style>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">typing adventure</p>
+          <h1>かずくんりゅうタイピング</h1>
+        </div>
+        <button id="soundButton" class="icon-button" type="button" aria-label="効果音を切り替え">♪</button>
+      </header>
+
+      <section class="scoreboard" aria-label="ゲーム情報">
+        <div class="score-card"><span>むずかしさ</span><strong id="level">ランダム</strong></div>
+        <div class="score-card"><span>スコア</span><strong id="score">0000</strong></div>
+        <div class="score-card"><span>のこり</span><strong><span id="time">30</span>秒</strong></div>
+      </section>
+
+      <section class="settings-card" aria-label="ゲーム設定">
+        <label for="difficultySelect">むずかしさ</label>
+        <select id="difficultySelect">
+          <option value="random">ランダム</option>
+          <option value="1">やさしい</option>
+          <option value="2">ふつう</option>
+          <option value="3">むずかしい</option>
+        </select>
+        <label for="durationInput">制限時間（秒・10〜600）</label>
+        <input id="durationInput" type="number" min="10" max="600" step="1" value="30" required />
+        <label for="playerName">なまえ</label>
+        <input id="playerName" maxlength="16" value="ゲスト" />
+      </section>
+
+      <section class="play-card">
+        <div id="difficulty" class="difficulty">やさしい</div>
+        <p id="prompt" class="prompt" lang="ja">スタートを押してね！</p>
+        <p id="romaji" class="romaji">sutaato wo oshite ne!</p>
+        <input id="typingInput" class="typing-input" type="text" autocomplete="off"
+          autocapitalize="off" spellcheck="false" placeholder="ここにローマ字で入力" disabled />
+        <p id="hint" class="hint">入力ミスはその場所から修正できます</p>
+        <div class="progress-track" aria-label="進行状況">
+          <div id="progress" class="progress-bar"></div>
+        </div>
+        <button id="startButton" class="start-button" type="button">スタート！</button>
+      </section>
+
+      <section class="ranking-card" aria-label="ランキング">
+        <div class="ranking-heading">
+          <h2 id="rankingTitle">タイム別ランキング</h2>
+          <div class="ranking-navigation" aria-label="ランキング部門の切り替え">
+            <button id="rankingPrevious" class="ranking-arrow" type="button" aria-label="前の時間部門">◁</button>
+            <span id="rankingCategory" aria-live="polite"></span>
+            <button id="rankingNext" class="ranking-arrow" type="button" aria-label="次の時間部門">▷</button>
+          </div>
+        </div>
+        <p id="rankingStatus" class="ranking-status" aria-live="polite"></p>
+        <ol id="ranking"></ol>
+      </section>
+    </main>
+    <script>
+const phrases = [
+  { text: "あおいそら", romaji: "aoisora", level: 1 },
+  { text: "ねこがねている", romaji: "nekoganeteiru", level: 1 },
+  { text: "あさごはんをたべる", romaji: "asagohanwotaberu", level: 1 },
+  { text: "いぬとさんぽする", romaji: "inutosanposuru", level: 1 },
+  { text: "あかいりんご", romaji: "akairingo", level: 1 },
+  { text: "そらににじがでた", romaji: "soraninijigadeta", level: 1 },
+  { text: "おはなにみずをあげる", romaji: "ohananimizuwoageru", level: 1 },
+  { text: "うみでかいがらひろい", romaji: "umidekaigarahiroi", level: 1 },
+  { text: "きょうもいいてんき", romaji: "kyoumoiitenki", level: 1 },
+  { text: "おやつはぷりん", romaji: "oyatsuhapurin", level: 1 },
+  { text: "はやおきできた", romaji: "hayaokidekita", level: 1 },
+  { text: "こうえんであそぼう", romaji: "kouendeasobou", level: 1 },
+  { text: "ふわふわのくも", romaji: "fuwafuwanokumo", level: 1 },
+  { text: "あしたはおやすみ", romaji: "ashitahaoyasumi", level: 1 },
+  { text: "おおきなこえであいさつ", romaji: "ookinakoedeaisatsu", level: 1 },
+  { text: "かずくんりゅう", romaji: "kazukunryuu", level: 1 },
+  { text: "かずパカ", romaji: "kazupaka", level: 1 },
+
+  { text: "きょうはいいてんき", romaji: "kyouhaiitenki", level: 2 },
+  { text: "くじらのかぞく", romaji: "kujiranokazoku", level: 2 },
+  { text: "たんぽぽがさいた", romaji: "tanpopogasaita", level: 2 },
+  { text: "まいにちれんしゅう", romaji: "mainichirenshuu", level: 2 },
+  { text: "せかいはじめまして", romaji: "sekaihajimemashite", level: 2 },
+  { text: "ゆめをみつけよう", romaji: "yumewomitsukeyou", level: 2 },
+  { text: "あしたもがんばろう", romaji: "ashitamoganbarou", level: 2 },
+  { text: "ともだちとこうえんへ", romaji: "tomodachitokouenhe", level: 2 },
+  { text: "おいしいやさいをたべる", romaji: "oishiiyasaiwotaberu", level: 2 },
+  { text: "でんしゃにのってでかける", romaji: "denshaninottedekakeru", level: 2 },
+  { text: "まどからそよかぜがふく", romaji: "madokarasoyokazegafuku", level: 2 },
+  { text: "ゆうやけがまちをそめる", romaji: "yuuyakegamachiwosomeru", level: 2 },
+  { text: "おんがくにあわせてうたう", romaji: "ongakuniawaseteutau", level: 2 },
+  { text: "あたらしいぼうしをかう", romaji: "atarashiiboushiwokau", level: 2 },
+  { text: "しろいゆきがふりはじめた", romaji: "shiroiyukigafurihajimeta", level: 2 },
+  { text: "ひかりあつめゲーム", romaji: "hikariatsumegeemu", level: 2 },
+
+  { text: "ながれぼしにねがいをこめる", romaji: "nagareboshininegaiwokomeru", level: 3 },
+  { text: "ひみつのたからばこをみつけた", romaji: "himitsunotakarabakowomitsuketa", level: 3 },
+  { text: "こうさてんをみぎにまがります", romaji: "kousatenwomiginimagarimasu", level: 3 },
+  { text: "ちいさなゆうきがおおきなちから", romaji: "chiisanayuukigaookinachikara", level: 3 },
+  { text: "あきのもりでどんぐりをひろった", romaji: "akinomoridedonguriwohirotta", level: 3 },
+  { text: "まほうのことばをとなえてみよう", romaji: "mahounokotobawotonaetemiyou", level: 3 },
+  { text: "おおぞらをとぶとりをながめる", romaji: "oozorawotobutoriwonagameru", level: 3 },
+  { text: "みんなのえがおがあつまるひ", romaji: "minnanoegaogaatsumaruhi", level: 3 },
+  { text: "しんぶんをよんであたらしいことをしる", romaji: "shinbunwoyondeatarashiikotowoshiru", level: 3 },
+  { text: "しずかなよるにほしをかぞえる", romaji: "shizukanayorunihoshiwokazoeru", level: 3 },
+  { text: "たいせつなやくそくをわすれない", romaji: "taisetsunayakusokuwowasurenai", level: 3 },
+  { text: "ちからをあわせてさいごまでやろう", romaji: "chikarawoawasetesaigomadeyarou", level: 3 },
+  { text: "おもいでのしゃしんをみんなでみる", romaji: "omoidenoshashinwominnademiru", level: 3 },
+  { text: "あたらしいことにちょうせんしよう", romaji: "atarashiikotonichousenshiyou", level: 3 },
+  { text: "まっすぐすすんでゆめにちかづく", romaji: "massugususundeyumenichikazuku", level: 3 }
+];
+
+const prompt = document.querySelector("#prompt");
+const romaji = document.querySelector("#romaji");
+const input = document.querySelector("#typingInput");
+const startButton = document.querySelector("#startButton");
+const scoreElement = document.querySelector("#score");
+const timeElement = document.querySelector("#time");
+const levelElement = document.querySelector("#level");
+const progress = document.querySelector("#progress");
+const difficulty = document.querySelector("#difficulty");
+const hint = document.querySelector("#hint");
+const difficultySelect = document.querySelector("#difficultySelect");
+const durationInput = document.querySelector("#durationInput");
+const playerNameInput = document.querySelector("#playerName");
+const soundButton = document.querySelector("#soundButton");
+const ranking = document.querySelector("#ranking");
+const rankingTitle = document.querySelector("#rankingTitle");
+const rankingStatus = document.querySelector("#rankingStatus");
+const rankingCategoryLabel = document.querySelector("#rankingCategory");
+const rankingPrevious = document.querySelector("#rankingPrevious");
+const rankingNext = document.querySelector("#rankingNext");
+
+const difficultyNames = { 1: "やさしい", 2: "ふつう", 3: "むずかしい" };
+const correctPoints = { 1: 120, 2: 180, 3: 250 };
+const rankingCategories = [
+  { label: "全体", min: 10, max: 600, all: true },
+  { label: "〜1分", min: 10, max: 60 },
+  { label: "1分〜2分", min: 61, max: 120 },
+  { label: "2分〜4分", min: 121, max: 240 },
+  { label: "4分〜6分", min: 241, max: 360 },
+  { label: "6分〜8分", min: 361, max: 480 },
+  { label: "8分〜10分", min: 481, max: 600 }
+];
+const romajiAlternatives = {
+  shi: ["shi", "si"],
+  chi: ["chi", "ti"],
+  tsu: ["tsu", "tu"],
+  fu: ["fu", "hu"],
+  ji: ["ji", "zi"],
+  sha: ["sha", "sya"],
+  shu: ["shu", "syu"],
+  sho: ["sho", "syo"],
+  cha: ["cha", "tya"],
+  chu: ["chu", "tyu"],
+  cho: ["cho", "tyo"],
+  ja: ["ja", "zya", "jya"],
+  ju: ["ju", "zyu", "jyu"],
+  jo: ["jo", "zyo", "jyo"]
+};
+const alternativeTokens = Object.keys(romajiAlternatives).sort((a, b) => b.length - a.length);
+let score = 0;
+let time = 30;
+let currentPhrase;
+let currentRomanizations = [];
+let gameDuration = 30;
+let rankingCategoryIndex = 0;
+let timer;
+let answerTimer;
+let running = false;
+let answerLocked = false;
+let soundEnabled = true;
+let mistakesThisPhrase = 0;
+
+function isOnline() {
+  return typeof google !== "undefined" && google.script && google.script.run;
+}
+
+function choosePhrase() {
+  const selected = difficultySelect.value;
+  const level = selected === "random" ? 1 + Math.floor(Math.random() * 3) : Number(selected);
+  const eligible = phrases.filter((phrase) => phrase.level === level);
+  const pool = eligible.length > 1 ? eligible.filter((phrase) => phrase !== currentPhrase) : eligible;
+  currentPhrase = pool[Math.floor(Math.random() * pool.length)];
+  currentRomanizations = getRomanizationVariants(currentPhrase.romaji);
+  difficulty.textContent = difficultyNames[level];
+  levelElement.textContent = selected === "random" ? "ランダム" : difficultyNames[level];
+  hint.textContent = `正解 +${correctPoints[level]}点、1回目ミス無料・以降ミス数×35点`;
+  prompt.textContent = currentPhrase.text;
+  romaji.textContent = currentPhrase.romaji;
+  input.value = "";
+  input.className = "typing-input";
+  progress.style.width = "0%";
+  mistakesThisPhrase = 0;
+  answerLocked = false;
+  input.disabled = !running;
+  if (running) input.focus();
+}
+
+function getRomanizationVariants(romajiText) {
+  const variants = [];
+  function addVariants(position, result) {
+    if (position === romajiText.length) {
+      variants.push(result);
+      return;
+    }
+
+    const token = alternativeTokens.find((candidate) => romajiText.startsWith(candidate, position));
+    if (!token) {
+      addVariants(position + 1, result + romajiText[position]);
+      return;
+    }
+
+    romajiAlternatives[token].forEach((alternative) => {
+      addVariants(position + token.length, result + alternative);
+    });
+  }
+
+  addVariants(0, "");
+  return variants;
+}
+
+function beep(frequency, duration = 0.08) {
+  if (!soundEnabled) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  const context = new AudioContext();
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.frequency.value = frequency;
+  oscillator.type = "sine";
+  gain.gain.setValueAtTime(0.08, context.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration);
+  oscillator.connect(gain);
+  gain.connect(context.destination);
+  oscillator.start();
+  oscillator.stop(context.currentTime + duration);
+  oscillator.onended = () => context.close();
+}
+
+function updateScore() {
+  scoreElement.textContent = `${score < 0 ? "-" : ""}${String(Math.abs(score)).padStart(4, "0")}`;
+}
+
+function categoryIndexForDuration(duration) {
+  return rankingCategories.findIndex((category, index) =>
+    index > 0 && duration >= category.min && duration <= category.max
+  );
+}
+
+function updateRankingCategory() {
+  const category = rankingCategories[rankingCategoryIndex];
+  rankingCategoryLabel.textContent = category.all
+    ? category.label
+    : `${category.label}（${category.min}〜${category.max}秒）`;
+  rankingPrevious.disabled = rankingCategoryIndex === 0;
+  rankingNext.disabled = rankingCategoryIndex === rankingCategories.length - 1;
+}
+
+function getLocalScores() {
+  try {
+    const stored = JSON.parse(localStorage.getItem("typing-high-scores") || "[]");
+    return Array.isArray(stored) ? stored.filter((entry) => Number.isFinite(entry.score)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function getLocalCategoryScores(categoryIndex) {
+  const category = rankingCategories[categoryIndex];
+  return getLocalScores()
+    .filter((entry) => Number.isInteger(entry.duration) &&
+      entry.duration >= category.min && entry.duration <= category.max &&
+      (category.all || categoryIndex > 0))
+    .sort((a, b) => b.score - a.score);
+}
+
+function calculateLocalRank(categoryIndex, entry) {
+  const scores = getLocalCategoryScores(categoryIndex);
+  const scoresHigher = scores.filter((candidate) => candidate.score > entry.score).length;
+  return scoresHigher + 1;
+}
+
+function renderRanking(scores) {
+  ranking.replaceChildren();
+  if (!scores.length) {
+    const item = document.createElement("li");
+    item.textContent = "まだ記録がありません";
+    ranking.append(item);
+    return;
+  }
+  scores.forEach((entry) => {
+    const item = document.createElement("li");
+    const durationLabel = rankingCategories[rankingCategoryIndex].all
+      ? `・${entry.duration}秒`
+      : "";
+    item.textContent =
+      `${entry.name}：${entry.score}ポイント (${difficultyNames[entry.difficulty] || "ランダム"}${durationLabel})`;
+    ranking.append(item);
+  });
+}
+
+function loadRanking() {
+  updateRankingCategory();
+  if (!isOnline()) {
+    rankingTitle.textContent = "この端末のハイスコア";
+    rankingStatus.textContent = "オンラインランキングはGASにデプロイすると利用できます";
+    renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+    return;
+  }
+  rankingTitle.textContent = "オンラインランキング";
+  rankingStatus.textContent = "ランキングを読み込み中…";
+  google.script.run
+    .withSuccessHandler((scores) => {
+      renderRanking(scores);
+      rankingStatus.textContent = "";
+    })
+    .withFailureHandler((error) => {
+      rankingStatus.textContent = `オンラインランキングを読み込めませんでした: ${error.message || error}`;
+      renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+    })
+    .getLeaderboard(rankingCategoryIndex);
+}
+
+function storeScore() {
+  const entry = {
+    name: (playerNameInput.value.trim() || "ゲスト").slice(0, 16),
+    score,
+    difficulty: difficultySelect.value === "random" ? currentPhrase.level : Number(difficultySelect.value),
+    duration: gameDuration,
+    createdAt: new Date().toISOString()
+  };
+  const localScores = [...getLocalScores(), entry]
+    .sort((a, b) => b.score - a.score);
+  localStorage.setItem("typing-high-scores", JSON.stringify(localScores));
+  rankingCategoryIndex = categoryIndexForDuration(gameDuration);
+  updateRankingCategory();
+  const localRank = calculateLocalRank(rankingCategoryIndex, entry);
+  romaji.textContent = `${score}ポイント！ ${localRank}位`;
+
+  if (!isOnline()) {
+    rankingTitle.textContent = "この端末のハイスコア";
+    rankingStatus.textContent = "オンラインランキングはGASにデプロイすると利用できます";
+    renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+    return;
+  }
+
+  rankingStatus.textContent = "オンラインランキングに登録中…";
+  google.script.run
+    .withSuccessHandler((scores) => {
+      rankingTitle.textContent = "オンラインランキング";
+      rankingStatus.textContent = "";
+      renderRanking(scores.scores);
+      romaji.textContent = `${score}ポイント！ ${scores.rank}位`;
+    })
+    .withFailureHandler((error) => {
+      rankingStatus.textContent = `オンライン登録に失敗しました: ${error.message || error}`;
+      renderRanking(localScores);
+    })
+    .submitScore(entry);
+}
+
+function advanceQuestion(message, frequency) {
+  if (!running || answerLocked) return;
+  answerLocked = true;
+  input.disabled = true;
+  input.className = `typing-input ${message}`;
+  beep(frequency);
+  answerTimer = setTimeout(() => {
+    if (running) choosePhrase();
+  }, 300);
+}
+
+function retryCurrentPhrase(typed, romanizations) {
+  if (!running) return;
+  const correctPrefixLength = romanizations.reduce((longest, candidate) => {
+    let matched = 0;
+    while (matched < typed.length && typed[matched] === candidate[matched]) matched += 1;
+    return Math.max(longest, matched);
+  }, 0);
+  const correctPrefix = typed.slice(0, correctPrefixLength);
+  input.value = correctPrefix;
+  input.setSelectionRange(correctPrefix.length, correctPrefix.length);
+  input.focus();
+  input.className = "typing-input wrong";
+  mistakesThisPhrase += 1;
+  if (mistakesThisPhrase > 1) {
+    score -= mistakesThisPhrase * 35;
+    updateScore();
+    hint.textContent = `ミス${mistakesThisPhrase}回目：-${mistakesThisPhrase * 35}点。${correctPrefix.length + 1}文字目から続けてね`;
+  } else {
+    hint.textContent = `${correctPrefix.length + 1}文字目でミス（1回目は減点なし）。そこから続けてね`;
+  }
+  beep(150, 0.05);
+  progress.style.width = `${Math.min(100, (correctPrefix.length / currentPhrase.romaji.length) * 100)}%`;
+}
+
+function startGame() {
+  const requestedDuration = Number(durationInput.value);
+  if (!Number.isInteger(requestedDuration) || requestedDuration < 10 || requestedDuration > 600) {
+    durationInput.setCustomValidity("10〜600秒の整数を入力してください。");
+    durationInput.reportValidity();
+    durationInput.focus();
+    return;
+  }
+  durationInput.setCustomValidity("");
+  gameDuration = requestedDuration;
+  clearInterval(timer);
+  clearTimeout(answerTimer);
+  score = 0;
+  time = requestedDuration;
+  running = true;
+  answerLocked = false;
+  updateScore();
+  timeElement.textContent = time;
+  startButton.textContent = "がんばって！";
+  startButton.disabled = true;
+  difficultySelect.disabled = true;
+  durationInput.disabled = true;
+  playerNameInput.disabled = true;
+  input.disabled = false;
+  choosePhrase();
+  input.focus();
+
+  timer = setInterval(() => {
+    time -= 1;
+    timeElement.textContent = time;
+    if (time <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  if (!running) return;
+  running = false;
+  clearInterval(timer);
+  clearTimeout(answerTimer);
+  input.disabled = true;
+  startButton.disabled = false;
+  difficultySelect.disabled = false;
+  durationInput.disabled = false;
+  playerNameInput.disabled = false;
+  startButton.textContent = "もう一回！";
+  prompt.textContent = "おつかれさま！";
+  romaji.textContent = `${score}ポイント！`;
+  difficulty.textContent = "フィニッシュ";
+  progress.style.width = "100%";
+  storeScore();
+  beep(660, 0.25);
+}
+
+input.addEventListener("input", () => {
+  if (!running || answerLocked) return;
+  const typed = input.value.toLowerCase();
+  const isValidPrefix = currentRomanizations.some((candidate) => candidate.startsWith(typed));
+  progress.style.width = `${Math.min(100, (typed.length / currentPhrase.romaji.length) * 100)}%`;
+
+  if (!isValidPrefix) {
+    retryCurrentPhrase(typed, currentRomanizations);
+    return;
+  }
+
+  input.className = "typing-input";
+  if (currentRomanizations.includes(typed)) {
+    score += correctPoints[currentPhrase.level];
+    updateScore();
+    advanceQuestion("correct", 880);
+  }
+});
+
+startButton.addEventListener("click", startGame);
+soundButton.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundButton.textContent = soundEnabled ? "♪" : "×";
+  soundButton.setAttribute("aria-label", soundEnabled ? "効果音を切る" : "効果音をオンにする");
+});
+
+durationInput.addEventListener("change", () => {
+  const selectedDuration = Number(durationInput.value);
+  const selectedCategory = categoryIndexForDuration(selectedDuration);
+  if (selectedCategory >= 0) {
+    rankingCategoryIndex = selectedCategory;
+    loadRanking();
+  }
+});
+
+rankingPrevious.addEventListener("click", () => {
+  if (rankingCategoryIndex > 0) {
+    rankingCategoryIndex -= 1;
+    loadRanking();
+  }
+});
+
+rankingNext.addEventListener("click", () => {
+  if (rankingCategoryIndex < rankingCategories.length - 1) {
+    rankingCategoryIndex += 1;
+    loadRanking();
+  }
+});
+
+loadRanking();
+
+    </script>
+  </body>
+</html>
