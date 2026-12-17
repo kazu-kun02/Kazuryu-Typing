@@ -83,8 +83,8 @@ const rankingCategories = [
   { label: "6分〜8分", min: 361, max: 480 },
   { label: "8分〜10分", min: 481, max: 600 }
 ];
-const SUPABASE_URL = "";
-const SUPABASE_PUBLIC_KEY = "";
+const SUPABASE_URL = "https://ccljmwfcxygupvwlcvon.supabase.co";
+const SUPABASE_PUBLIC_KEY = "sb_publishable_tiAfzuOLLm4G5jrP890BWA_VmOh8wRX";
 const SUPABASE_TABLE = "typing_scores";
 const SUPABASE_PAGE_SIZE = 1000;
 const romajiAlternatives = {
