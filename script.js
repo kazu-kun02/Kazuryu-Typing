@@ -75,6 +75,7 @@ const rankingNext = document.querySelector("#rankingNext");
 const difficultyNames = { 1: "やさしい", 2: "ふつう", 3: "むずかしい" };
 const correctPoints = { 1: 120, 2: 180, 3: 250 };
 const rankingCategories = [
+  { label: "全体", min: 10, max: 600, all: true },
   { label: "〜1分", min: 10, max: 60 },
   { label: "1分〜2分", min: 61, max: 120 },
   { label: "2分〜4分", min: 121, max: 240 },
@@ -183,12 +184,16 @@ function updateScore() {
 }
 
 function categoryIndexForDuration(duration) {
-  return rankingCategories.findIndex((category) => duration >= category.min && duration <= category.max);
+  return rankingCategories.findIndex((category, index) =>
+    index > 0 && duration >= category.min && duration <= category.max
+  );
 }
 
 function updateRankingCategory() {
   const category = rankingCategories[rankingCategoryIndex];
-  rankingCategoryLabel.textContent = `${category.label}（${category.min}〜${category.max}秒）`;
+  rankingCategoryLabel.textContent = category.all
+    ? category.label
+    : `${category.label}（${category.min}〜${category.max}秒）`;
   rankingPrevious.disabled = rankingCategoryIndex === 0;
   rankingNext.disabled = rankingCategoryIndex === rankingCategories.length - 1;
 }
@@ -206,7 +211,8 @@ function getLocalCategoryScores(categoryIndex) {
   const category = rankingCategories[categoryIndex];
   return getLocalScores()
     .filter((entry) => Number.isInteger(entry.duration) &&
-      entry.duration >= category.min && entry.duration <= category.max)
+      entry.duration >= category.min && entry.duration <= category.max &&
+      (category.all || categoryIndex > 0))
     .sort((a, b) => b.score - a.score);
 }
 
@@ -226,7 +232,11 @@ function renderRanking(scores) {
   }
   scores.forEach((entry) => {
     const item = document.createElement("li");
-    item.textContent = `${entry.name}：${entry.score}ポイント (${difficultyNames[entry.difficulty] || "ランダム"})`;
+    const durationLabel = rankingCategories[rankingCategoryIndex].all
+      ? `・${entry.duration}秒`
+      : "";
+    item.textContent =
+      `${entry.name}：${entry.score}ポイント (${difficultyNames[entry.difficulty] || "ランダム"}${durationLabel})`;
     ranking.append(item);
   });
 }
