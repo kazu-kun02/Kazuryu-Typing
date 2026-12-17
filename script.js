@@ -83,6 +83,10 @@ const rankingCategories = [
   { label: "6分〜8分", min: 361, max: 480 },
   { label: "8分〜10分", min: 481, max: 600 }
 ];
+const SUPABASE_URL = "";
+const SUPABASE_PUBLIC_KEY = "";
+const SUPABASE_TABLE = "typing_scores";
+const SUPABASE_PAGE_SIZE = 1000;
 const romajiAlternatives = {
   shi: ["shi", "si"],
   chi: ["chi", "ti"],
@@ -113,8 +117,99 @@ let answerLocked = false;
 let soundEnabled = true;
 let mistakesThisPhrase = 0;
 
-function isOnline() {
+function isGasOnline() {
   return typeof google !== "undefined" && google.script && google.script.run;
+}
+
+function isSupabaseConfigured() {
+  return Boolean(SUPABASE_URL.trim() && SUPABASE_PUBLIC_KEY.trim());
+}
+
+function getSupabaseHeaders(extraHeaders = {}) {
+  const headers = {
+    apikey: SUPABASE_PUBLIC_KEY,
+    ...extraHeaders
+  };
+  if (!SUPABASE_PUBLIC_KEY.startsWith("sb_publishable_")) {
+    headers.Authorization = `Bearer ${SUPABASE_PUBLIC_KEY}`;
+  }
+  return headers;
+}
+
+async function getSupabaseScores(categoryIndex) {
+  const category = rankingCategories[categoryIndex];
+  const scores = [];
+  let offset = 0;
+  let total = null;
+
+  while (total === null || offset < total) {
+    const url = new URL(`${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${SUPABASE_TABLE}`);
+    url.searchParams.set("select", "name,score,difficulty,duration,created_at");
+    url.searchParams.set("order", "score.desc,created_at.asc");
+    url.searchParams.set("limit", String(SUPABASE_PAGE_SIZE));
+    url.searchParams.set("offset", String(offset));
+
+    if (!category.all) {
+      url.searchParams.set("and", `(duration.gte.${category.min},duration.lte.${category.max})`);
+    }
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: getSupabaseHeaders({ Prefer: "count=exact" })
+    });
+
+    if (!response.ok) {
+      throw new Error(`ランキング取得エラー (${response.status})`);
+    }
+
+    const page = await response.json();
+    if (!Array.isArray(page)) {
+      throw new Error("ランキングの応答形式が正しくありません。");
+    }
+
+    scores.push(...page.map((entry) => ({
+      name: String(entry.name),
+      score: Number(entry.score),
+      difficulty: Number(entry.difficulty),
+      duration: Number(entry.duration),
+      createdAt: entry.created_at
+    })));
+
+    const contentRange = response.headers.get("content-range");
+    const reportedTotal = contentRange && Number(contentRange.split("/")[1]);
+    if (Number.isFinite(reportedTotal)) total = reportedTotal;
+    offset += page.length;
+
+    if (page.length === 0) break;
+    if (total === null && page.length < SUPABASE_PAGE_SIZE) break;
+  }
+
+  return scores
+    .filter((entry) => Number.isSafeInteger(entry.score) &&
+      Number.isInteger(entry.duration) &&
+      entry.duration >= category.min && entry.duration <= category.max)
+    .sort((a, b) => b.score - a.score);
+}
+
+async function submitSupabaseScore(entry) {
+  const url = `${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${SUPABASE_TABLE}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: getSupabaseHeaders({
+      "Content-Type": "application/json",
+      Prefer: "return=minimal"
+    }),
+    body: JSON.stringify({
+      name: entry.name,
+      score: entry.score,
+      difficulty: entry.difficulty,
+      duration: entry.duration
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`ランキング登録エラー (${response.status})`);
+  }
 }
 
 function choosePhrase() {
@@ -243,24 +338,41 @@ function renderRanking(scores) {
 
 function loadRanking() {
   updateRankingCategory();
-  if (!isOnline()) {
-    rankingTitle.textContent = "この端末のハイスコア";
-    rankingStatus.textContent = "オンラインランキングはGASにデプロイすると利用できます";
-    renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+  if (isGasOnline()) {
+    rankingTitle.textContent = "オンラインランキング";
+    rankingStatus.textContent = "ランキングを読み込み中…";
+    google.script.run
+      .withSuccessHandler((scores) => {
+        renderRanking(scores);
+        rankingStatus.textContent = "";
+      })
+      .withFailureHandler((error) => {
+        rankingStatus.textContent = `ランキングを読み込めませんでした: ${error.message || error}`;
+        renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+      })
+      .getLeaderboard(rankingCategoryIndex);
     return;
   }
-  rankingTitle.textContent = "オンラインランキング";
-  rankingStatus.textContent = "ランキングを読み込み中…";
-  google.script.run
-    .withSuccessHandler((scores) => {
-      renderRanking(scores);
-      rankingStatus.textContent = "";
-    })
-    .withFailureHandler((error) => {
-      rankingStatus.textContent = `オンラインランキングを読み込めませんでした: ${error.message || error}`;
-      renderRanking(getLocalCategoryScores(rankingCategoryIndex));
-    })
-    .getLeaderboard(rankingCategoryIndex);
+
+  if (isSupabaseConfigured()) {
+    rankingTitle.textContent = "オンラインランキング";
+    rankingStatus.textContent = "ランキングを読み込み中…";
+    getSupabaseScores(rankingCategoryIndex)
+      .then((scores) => {
+        renderRanking(scores);
+        rankingStatus.textContent = "";
+      })
+      .catch((error) => {
+        rankingStatus.textContent =
+          `オンラインランキングを読み込めませんでした: ${error.message || error}（端末内の記録を表示中）`;
+        renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+      });
+    return;
+  }
+
+  rankingTitle.textContent = "この端末のハイスコア";
+  rankingStatus.textContent = "Supabaseを設定するとオンラインランキングを利用できます";
+  renderRanking(getLocalCategoryScores(rankingCategoryIndex));
 }
 
 function storeScore() {
@@ -279,26 +391,46 @@ function storeScore() {
   const localRank = calculateLocalRank(rankingCategoryIndex, entry);
   romaji.textContent = `${score}ポイント！ ${localRank}位`;
 
-  if (!isOnline()) {
-    rankingTitle.textContent = "この端末のハイスコア";
-    rankingStatus.textContent = "オンラインランキングはGASにデプロイすると利用できます";
-    renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+  if (isGasOnline()) {
+    rankingTitle.textContent = "オンラインランキング";
+    rankingStatus.textContent = "ランキングに登録中…";
+    google.script.run
+      .withSuccessHandler((result) => {
+        rankingTitle.textContent = "オンラインランキング";
+        rankingStatus.textContent = "";
+        renderRanking(result.scores);
+        romaji.textContent = `${score}ポイント！ ${result.rank}位`;
+      })
+      .withFailureHandler((error) => {
+        rankingStatus.textContent = `オンライン登録に失敗しました: ${error.message || error}（端末内の記録を表示中）`;
+        renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+      })
+      .submitScore(entry);
     return;
   }
 
-  rankingStatus.textContent = "オンラインランキングに登録中…";
-  google.script.run
-    .withSuccessHandler((scores) => {
-      rankingTitle.textContent = "オンラインランキング";
-      rankingStatus.textContent = "";
-      renderRanking(scores.scores);
-      romaji.textContent = `${score}ポイント！ ${scores.rank}位`;
-    })
-    .withFailureHandler((error) => {
-      rankingStatus.textContent = `オンライン登録に失敗しました: ${error.message || error}`;
-      renderRanking(localScores);
-    })
-    .submitScore(entry);
+  if (isSupabaseConfigured()) {
+    rankingTitle.textContent = "オンラインランキング";
+    rankingStatus.textContent = "オンラインランキングに登録中…";
+    submitSupabaseScore(entry)
+      .then(() => getSupabaseScores(rankingCategoryIndex))
+      .then((scores) => {
+        rankingStatus.textContent = "";
+        renderRanking(scores);
+        const rank = scores.filter((candidate) => candidate.score > entry.score).length + 1;
+        romaji.textContent = `${score}ポイント！ ${rank}位`;
+      })
+      .catch((error) => {
+        rankingStatus.textContent =
+          `オンライン登録に失敗しました: ${error.message || error}（端末内の記録を表示中）`;
+        renderRanking(getLocalCategoryScores(rankingCategoryIndex));
+      });
+    return;
+  }
+
+  rankingTitle.textContent = "この端末のハイスコア";
+  rankingStatus.textContent = "Supabaseを設定するとオンラインランキングを利用できます";
+  renderRanking(getLocalCategoryScores(rankingCategoryIndex));
 }
 
 function advanceQuestion(message, frequency) {
