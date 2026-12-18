@@ -64,6 +64,7 @@ const hint = document.querySelector("#hint");
 const difficultySelect = document.querySelector("#difficultySelect");
 const durationInput = document.querySelector("#durationInput");
 const playerNameInput = document.querySelector("#playerName");
+const skipRankingInput = document.querySelector("#skipRanking");
 const soundButton = document.querySelector("#soundButton");
 const ranking = document.querySelector("#ranking");
 const rankingTitle = document.querySelector("#rankingTitle");
@@ -116,6 +117,7 @@ let running = false;
 let answerLocked = false;
 let soundEnabled = true;
 let mistakesThisPhrase = 0;
+let rankingOptOutMessageActive = false;
 
 function isGasOnline() {
   return typeof google !== "undefined" && google.script && google.script.run;
@@ -337,6 +339,7 @@ function renderRanking(scores) {
 }
 
 function loadRanking() {
+  rankingOptOutMessageActive = false;
   updateRankingCategory();
   if (isGasOnline()) {
     rankingTitle.textContent = "オンラインランキング";
@@ -344,10 +347,12 @@ function loadRanking() {
     google.script.run
       .withSuccessHandler((scores) => {
         renderRanking(scores);
-        rankingStatus.textContent = "";
+        if (!rankingOptOutMessageActive) rankingStatus.textContent = "";
       })
       .withFailureHandler((error) => {
-        rankingStatus.textContent = `ランキングを読み込めませんでした: ${error.message || error}`;
+        if (!rankingOptOutMessageActive) {
+          rankingStatus.textContent = `ランキングを読み込めませんでした: ${error.message || error}`;
+        }
         renderRanking(getLocalCategoryScores(rankingCategoryIndex));
       })
       .getLeaderboard(rankingCategoryIndex);
@@ -360,11 +365,13 @@ function loadRanking() {
     getSupabaseScores(rankingCategoryIndex)
       .then((scores) => {
         renderRanking(scores);
-        rankingStatus.textContent = "";
+        if (!rankingOptOutMessageActive) rankingStatus.textContent = "";
       })
       .catch((error) => {
-        rankingStatus.textContent =
-          `オンラインランキングを読み込めませんでした: ${error.message || error}（端末内の記録を表示中）`;
+        if (!rankingOptOutMessageActive) {
+          rankingStatus.textContent =
+            `オンラインランキングを読み込めませんでした: ${error.message || error}（端末内の記録を表示中）`;
+        }
         renderRanking(getLocalCategoryScores(rankingCategoryIndex));
       });
     return;
@@ -376,6 +383,13 @@ function loadRanking() {
 }
 
 function storeScore() {
+  if (skipRankingInput.checked) {
+    rankingOptOutMessageActive = true;
+    romaji.textContent = `${score}ポイント！`;
+    rankingStatus.textContent = "ランキング不参加のため、記録は保存されません";
+    return;
+  }
+
   const entry = {
     name: (playerNameInput.value.trim() || "ゲスト").slice(0, 16),
     score,
@@ -477,6 +491,7 @@ function startGame() {
     return;
   }
   durationInput.setCustomValidity("");
+  rankingOptOutMessageActive = false;
   gameDuration = requestedDuration;
   clearInterval(timer);
   clearTimeout(answerTimer);
@@ -491,6 +506,7 @@ function startGame() {
   difficultySelect.disabled = true;
   durationInput.disabled = true;
   playerNameInput.disabled = true;
+  skipRankingInput.disabled = true;
   input.disabled = false;
   choosePhrase();
   input.focus();
@@ -512,6 +528,7 @@ function endGame() {
   difficultySelect.disabled = false;
   durationInput.disabled = false;
   playerNameInput.disabled = false;
+  skipRankingInput.disabled = false;
   startButton.textContent = "もう一回！";
   prompt.textContent = "おつかれさま！";
   romaji.textContent = `${score}ポイント！`;

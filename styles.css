@@ -118,6 +118,15 @@ h1 {
 }
 .settings-card input { width: 130px; }
 .settings-card select:disabled, .settings-card input:disabled { opacity: .7; }
+.ranking-opt-out { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.settings-card .ranking-opt-out input[type="checkbox"] {
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--purple);
+}
+.ranking-opt-out label { cursor: pointer; }
 
 .play-card {
   position: relative;
